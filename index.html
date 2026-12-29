@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOKE JEBAKAN LIVE - PAK MANDOR</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#17131f;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{padding:18px;background:#292034;border-bottom:3px solid #ffbd35}
+h1{color:#ffca48;font-size:24px;margin:5px}
+.host{font-size:85px;margin:15px}
+.speech{
+ background:#fff;color:#222;border-radius:15px;
+ padding:15px;margin:12px auto;max-width:340px;
+ font-weight:bold;
+}
+.info{display:flex;justify-content:center;gap:20px;margin:15px}
+.info div{background:#342b40;padding:12px;border-radius:10px}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.door{
+ background:linear-gradient(#e7a33a,#854718);
+ border:4px solid #ffd36b;border-radius:12px;
+ min-height:130px;color:white;font-size:42px;
+ font-weight:bold;cursor:pointer;
+}
+.door small{display:block;font-size:14px}
+button{
+ background:#ffbd35;color:#241700;border:0;
+ border-radius:12px;padding:14px 20px;
+ font-size:17px;font-weight:bold;margin:8px;
+}
+#result{font-size:20px;min-height:65px;padding:12px}
+footer{padding:20px;color:#aaa;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🤣 JOKE JEBAKAN LIVE</h1>
+<b>GAME PAK MANDOR</b>
+</header>
+
+<div class="host">👷‍♂️</div>
+<div class="speech" id="speech">
+"Woi! Pilih pintu yang benar! Jangan asal pilih!"
+</div>
+
+<div class="info">
+<div>SKOR<br><b id="score">0</b></div>
+<div>RONDE<br><b id="round">1</b></div>
+<div>WAKTU<br><b id="time">15</b></div>
+</div>
+
+<h3>PILIH PINTU KEBERUNTUNGANMU!</h3>
+
+<div class="doors">
+<button class="door" onclick="choose(0)">🚪<small>PINTU 1</small></button>
+<button class="door" onclick="choose(1)">🚪<small>PINTU 2</small></button>
+<button class="door" onclick="choose(2)">🚪<small>PINTU 3</small></button>
+</div>
+
+<div id="result">Pilih satu pintu sebelum waktu habis!</div>
+<button onclick="start()">🔄 MULAI ULANG</button>
+
+<footer>
+JOKE JEBAKAN LIVE © PAK MANDOR
+</footer>
+
+<script>
+let score=0,round=1,time=15;
+let active=false,timer;
+const speech=document.getElementById("speech");
+const result=document.getElementById("result");
+
+function start(){
+ clearInterval(timer);
+ time=15;active=true;
+ document.getElementById("time").textContent=time;
+ document.getElementById("score").textContent=score;
+ document.getElementById("round").textContent=round;
+ result.textContent="Pintu sudah siap! Pilih sekarang!";
+ speech.textContent="Ayo cepat! Pak Mandor tidak suka menunggu!";
+ timer=setInterval(()=>{
+ time--;
+ document.getElementById("time").textContent=time;
+ if(time<=0){
+ clearInterval(timer);
+ active=false;
+ result.textContent="WAKTU HABIS! 🤣";
+ speech.textContent="Lama kali kau memilih!";
+ }
+ },1000);
+}
+
+function choose(n){
+ if(!active)return;
+ active=false;
+ clearInterval(timer);
+ let luck=Math.floor(Math.random()*3);
+ let messages=[
+ "SELAMAT! Kamu dapat hadiah! 🎁",
+ "WADUH! Kena jebakan Pak Mandor! 🤣",
+ "ZONK! Isinya cuma sandal! 🩴"
+ ];
+ if(n===luck){
+ score+=10;
+ result.textContent=messages[0];
+ speech.textContent="Wih! Beruntung juga kau!";
+ }else if(Math.random()>0.5){
+ score=Math.max(0,score-5);
+ result.textContent=messages[1];
+ speech.textContent="HAHAHA! Kena kau!";
+ }else{
+ result.textContent=messages[2];
+ speech.textContent="Cari pintu lain sana!";
+ }
+ round++;
+ document.getElementById("score").textContent=score;
+ document.getElementById("round").textContent=round;
+ document.getElementById("time").textContent=0;
+}
+</script>
+</body>
+</html>
