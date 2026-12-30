@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -19,7 +18,7 @@ h1{color:#ffca48;font-size:24px;margin:5px}
  padding:15px;margin:12px auto;max-width:340px;
  font-weight:bold;
 }
-.info{display:flex;justify-content:center;gap:20px;margin:15px}
+.info{display:flex;justify-content:center;gap:12px;margin:15px}
 .info div{background:#342b40;padding:12px;border-radius:10px}
 .doors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
 .door{
@@ -28,6 +27,7 @@ h1{color:#ffca48;font-size:24px;margin:5px}
  min-height:130px;color:white;font-size:42px;
  font-weight:bold;cursor:pointer;
 }
+.door:disabled{opacity:.65}
 .door small{display:block;font-size:14px}
 button{
  background:#ffbd35;color:#241700;border:0;
@@ -39,6 +39,7 @@ footer{padding:20px;color:#aaa;font-size:12px}
 </style>
 </head>
 <body>
+
 <header>
 <h1>🤣 JOKE JEBAKAN LIVE</h1>
 <b>GAME PAK MANDOR</b>
@@ -63,8 +64,10 @@ footer{padding:20px;color:#aaa;font-size:12px}
 <button class="door" onclick="choose(2)">🚪<small>PINTU 3</small></button>
 </div>
 
-<div id="result">Pilih satu pintu sebelum waktu habis!</div>
+<div id="result">Tekan MULAI, lalu pilih pintu!</div>
+
 <button onclick="start()">🔄 MULAI ULANG</button>
+<button onclick="toggleSound()" id="soundBtn">🔊 SUARA ON</button>
 
 <footer>
 JOKE JEBAKAN LIVE © PAK MANDOR
@@ -73,56 +76,162 @@ JOKE JEBAKAN LIVE © PAK MANDOR
 <script>
 let score=0,round=1,time=15;
 let active=false,timer;
+let soundOn=true;
+let audioCtx=null;
+
 const speech=document.getElementById("speech");
 const result=document.getElementById("result");
+const timeEl=document.getElementById("time");
+const scoreEl=document.getElementById("score");
+const roundEl=document.getElementById("round");
+
+function unlockAudio(){
+ if(!audioCtx){
+  audioCtx=new (window.AudioContext || window.webkitAudioContext)();
+ }
+ if(audioCtx.state==="suspended"){
+  audioCtx.resume();
+ }
+}
+
+function beep(freq=500,duration=0.15,type="sine"){
+ if(!soundOn)return;
+ unlockAudio();
+
+ const osc=audioCtx.createOscillator();
+ const gain=audioCtx.createGain();
+
+ osc.type=type;
+ osc.frequency.value=freq;
+ gain.gain.setValueAtTime(0.12,audioCtx.currentTime);
+ gain.gain.exponentialRampToValueAtTime(
+  0.001,audioCtx.currentTime+duration
+ );
+
+ osc.connect(gain);
+ gain.connect(audioCtx.destination);
+ osc.start();
+ osc.stop(audioCtx.currentTime+duration);
+}
+
+function say(text){
+ if(!soundOn)return;
+ if(!("speechSynthesis" in window))return;
+
+ window.speechSynthesis.cancel();
+
+ const msg=new SpeechSynthesisUtterance(text);
+ msg.lang="id-ID";
+ msg.rate=1.05;
+ msg.pitch=0.85;
+ msg.volume=1;
+
+ window.speechSynthesis.speak(msg);
+}
+
+function toggleSound(){
+ soundOn=!soundOn;
+
+ document.getElementById("soundBtn").textContent=
+ soundOn?"🔊 SUARA ON":"🔇 SUARA OFF";
+
+ if(soundOn){
+  unlockAudio();
+  beep(700,0.2);
+  say("Suara Pak Mandor aktif!");
+ }else{
+  if("speechSynthesis" in window){
+   window.speechSynthesis.cancel();
+  }
+ }
+}
+
+function update(){
+ scoreEl.textContent=score;
+ roundEl.textContent=round;
+ timeEl.textContent=time;
+}
 
 function start(){
  clearInterval(timer);
- time=15;active=true;
- document.getElementById("time").textContent=time;
- document.getElementById("score").textContent=score;
- document.getElementById("round").textContent=round;
+ unlockAudio();
+
+ if("speechSynthesis" in window){
+  window.speechSynthesis.cancel();
+ }
+
+ score=0;
+ round=1;
+ time=15;
+ active=true;
+
+ update();
+
  result.textContent="Pintu sudah siap! Pilih sekarang!";
  speech.textContent="Ayo cepat! Pak Mandor tidak suka menunggu!";
+
+ beep(600,0.2);
+ say("Ayo cepat! Pilih pintu sekarang!");
+
  timer=setInterval(()=>{
- time--;
- document.getElementById("time").textContent=time;
- if(time<=0){
- clearInterval(timer);
- active=false;
- result.textContent="WAKTU HABIS! 🤣";
- speech.textContent="Lama kali kau memilih!";
- }
+  time--;
+  timeEl.textContent=time;
+
+  if(time<=5 && time>0){
+   beep(750,0.1);
+  }
+
+  if(time<=0){
+   clearInterval(timer);
+   active=false;
+   result.textContent="WAKTU HABIS! 🤣";
+   speech.textContent="Lama kali kau memilih!";
+   beep(180,0.5,"sawtooth");
+   say("Waktu habis! Lama kali kau memilih!");
+  }
  },1000);
 }
 
 function choose(n){
  if(!active)return;
+
  active=false;
  clearInterval(timer);
+
  let luck=Math.floor(Math.random()*3);
+
  let messages=[
- "SELAMAT! Kamu dapat hadiah! 🎁",
- "WADUH! Kena jebakan Pak Mandor! 🤣",
- "ZONK! Isinya cuma sandal! 🩴"
+  "SELAMAT! Kamu dapat hadiah! 🎁",
+  "WADUH! Kena jebakan Pak Mandor! 🤣",
+  "ZONK! Isinya cuma sandal! 🩴"
  ];
+
  if(n===luck){
- score+=10;
- result.textContent=messages[0];
- speech.textContent="Wih! Beruntung juga kau!";
+  score+=10;
+  result.textContent=messages[0];
+  speech.textContent="Wih! Beruntung juga kau!";
+  beep(700,0.15);
+  setTimeout(()=>beep(950,0.25),180);
+  say("Wih! Beruntung juga kau!");
  }else if(Math.random()>0.5){
- score=Math.max(0,score-5);
- result.textContent=messages[1];
- speech.textContent="HAHAHA! Kena kau!";
+  score=Math.max(0,score-5);
+  result.textContent=messages[1];
+  speech.textContent="HAHAHA! Kena kau!";
+  beep(180,0.5,"sawtooth");
+  say("Hahaha! Kena kau!");
  }else{
- result.textContent=messages[2];
- speech.textContent="Cari pintu lain sana!";
+  result.textContent=messages[2];
+  speech.textContent="Cari pintu lain sana!";
+  beep(300,0.4);
+  say("Zonk! Cari pintu lain sana!");
  }
+
  round++;
- document.getElementById("score").textContent=score;
- document.getElementById("round").textContent=round;
- document.getElementById("time").textContent=0;
+ update();
+ time=0;
+ timeEl.textContent=time;
 }
+
 </script>
 </body>
 </html>
