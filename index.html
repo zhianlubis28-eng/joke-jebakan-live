@@ -1,237 +1,49 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JOKE JEBAKAN LIVE - PAK MANDOR</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#17131f;color:white;
- font-family:Arial,sans-serif;text-align:center;
-}
-header{padding:18px;background:#292034;border-bottom:3px solid #ffbd35}
-h1{color:#ffca48;font-size:24px;margin:5px}
-.host{font-size:85px;margin:15px}
-.speech{
- background:#fff;color:#222;border-radius:15px;
- padding:15px;margin:12px auto;max-width:340px;
- font-weight:bold;
-}
-.info{display:flex;justify-content:center;gap:12px;margin:15px}
-.info div{background:#342b40;padding:12px;border-radius:10px}
-.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
-.door{
- background:linear-gradient(#e7a33a,#854718);
- border:4px solid #ffd36b;border-radius:12px;
- min-height:130px;color:white;font-size:42px;
- font-weight:bold;cursor:pointer;
-}
-.door:disabled{opacity:.65}
-.door small{display:block;font-size:14px}
-button{
- background:#ffbd35;color:#241700;border:0;
- border-radius:12px;padding:14px 20px;
- font-size:17px;font-weight:bold;margin:8px;
-}
-#result{font-size:20px;min-height:65px;padding:12px}
-footer{padding:20px;color:#aaa;font-size:12px}
+*{box-sizing:border-box}body{margin:0;background:#17131f;color:white;font-family:Arial,sans-serif;text-align:center}header{padding:18px;background:#292034;border-bottom:3px solid #ffbd35}h1{color:#ffca48;font-size:24px;margin:5px}.host{font-size:85px;margin:15px}.speech{background:#fff;color:#222;border-radius:15px;padding:15px;margin:12px auto;max-width:340px;font-weight:bold}.info{display:flex;justify-content:center;gap:12px;margin:15px}.info div{background:#342b40;padding:12px;border-radius:10px}.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}.door{background:linear-gradient(#e7a33a,#854718);border:4px solid #ffd36b;border-radius:12px;min-height:130px;color:white;font-size:42px;font-weight:bold;cursor:pointer}.door:disabled{opacity:.65}.door small{display:block;font-size:14px}button{background:#ffbd35;color:#241700;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:bold;margin:8px;cursor:pointer}#result{font-size:20px;min-height:65px;padding:12px}footer{padding:20px;color:#aaa;font-size:12px}.status{font-size:13px;color:#ffd36b;min-height:20px;padding:4px}
 </style>
 </head>
 <body>
-
-<header>
-<h1>🤣 JOKE JEBAKAN LIVE</h1>
-<b>GAME PAK MANDOR</b>
-</header>
-
+<header><h1>🤣 JOKE JEBAKAN LIVE</h1><b>GAME PAK MANDOR</b></header>
 <div class="host">👷‍♂️</div>
-<div class="speech" id="speech">
-"Woi! Pilih pintu yang benar! Jangan asal pilih!"
-</div>
-
-<div class="info">
-<div>SKOR<br><b id="score">0</b></div>
-<div>RONDE<br><b id="round">1</b></div>
-<div>WAKTU<br><b id="time">15</b></div>
-</div>
-
+<div class="speech" id="speech">"Woi! Pilih pintu yang benar! Jangan asal pilih!"</div>
+<div class="info"><div>SKOR<br><b id="score">0</b></div><div>RONDE<br><b id="round">1</b></div><div>WAKTU<br><b id="time">15</b></div></div>
 <h3>PILIH PINTU KEBERUNTUNGANMU!</h3>
-
-<div class="doors">
-<button class="door" onclick="choose(0)">🚪<small>PINTU 1</small></button>
-<button class="door" onclick="choose(1)">🚪<small>PINTU 2</small></button>
-<button class="door" onclick="choose(2)">🚪<small>PINTU 3</small></button>
-</div>
-
+<div class="doors"><button class="door" onclick="choose(0)">🚪<small>PINTU 1</small></button><button class="door" onclick="choose(1)">🚪<small>PINTU 2</small></button><button class="door" onclick="choose(2)">🚪<small>PINTU 3</small></button></div>
 <div id="result">Tekan MULAI, lalu pilih pintu!</div>
-
-<button onclick="start()">🔄 MULAI ULANG</button>
-<button onclick="toggleSound()" id="soundBtn">🔊 SUARA ON</button>
-
-<footer>
-JOKE JEBAKAN LIVE © PAK MANDOR
-</footer>
-
+<div><button onclick="start()">🔄 MULAI ULANG</button><button onclick="testSound()" id="soundBtn">🔊 TES / AKTIFKAN SUARA</button></div>
+<div class="status" id="audioStatus">Suara belum dites.</div>
+<footer>JOKE JEBAKAN LIVE © PAK MANDOR</footer>
 <script>
-let score=0,round=1,time=15;
-let active=false,timer;
-let soundOn=true;
-let audioCtx=null;
-
-const speech=document.getElementById("speech");
-const result=document.getElementById("result");
-const timeEl=document.getElementById("time");
-const scoreEl=document.getElementById("score");
-const roundEl=document.getElementById("round");
-
+'use strict';
+let score=0,round=1,time=15,active=false,timer=null,soundOn=true,audioCtx=null;
+const $=id=>document.getElementById(id);
+function setStatus(t){$('audioStatus').textContent=t;}
 function unlockAudio(){
- if(!audioCtx){
-  audioCtx=new (window.AudioContext || window.webkitAudioContext)();
- }
- if(audioCtx.state==="suspended"){
-  audioCtx.resume();
- }
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){setStatus('Browser ini tidak mendukung Web Audio.');return false;}
+  try{if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();return true;}
+  catch(e){setStatus('Audio gagal dibuka: '+e.message);return false;}
 }
-
-function beep(freq=500,duration=0.15,type="sine"){
- if(!soundOn)return;
- unlockAudio();
-
- const osc=audioCtx.createOscillator();
- const gain=audioCtx.createGain();
-
- osc.type=type;
- osc.frequency.value=freq;
- gain.gain.setValueAtTime(0.12,audioCtx.currentTime);
- gain.gain.exponentialRampToValueAtTime(
-  0.001,audioCtx.currentTime+duration
- );
-
- osc.connect(gain);
- gain.connect(audioCtx.destination);
- osc.start();
- osc.stop(audioCtx.currentTime+duration);
+function beep(freq=500,duration=.16,type='sine'){
+  if(!soundOn||!unlockAudio())return;
+  try{const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,now);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.02);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+duration+.02);}catch(e){setStatus('Efek suara gagal: '+e.message);}
 }
-
 function say(text){
- if(!soundOn)return;
- if(!("speechSynthesis" in window))return;
-
- window.speechSynthesis.cancel();
-
- const msg=new SpeechSynthesisUtterance(text);
- msg.lang="id-ID";
- msg.rate=1.05;
- msg.pitch=0.85;
- msg.volume=1;
-
- window.speechSynthesis.speak(msg);
+  if(!soundOn)return;
+  if(!('speechSynthesis'in window)){setStatus('Efek bunyi tersedia, tetapi suara bicara tidak didukung browser.');return;}
+  try{window.speechSynthesis.cancel();const msg=new SpeechSynthesisUtterance(text);msg.lang='id-ID';msg.rate=1;msg.pitch=.78;msg.volume=1;msg.onerror=()=>setStatus('Suara bicara gagal. Coba Chrome dan aktifkan layanan text-to-speech Android.');window.speechSynthesis.speak(msg);setStatus('Audio aktif.');}
+  catch(e){setStatus('Suara bicara gagal: '+e.message);}
 }
-
-function toggleSound(){
- soundOn=!soundOn;
-
- document.getElementById("soundBtn").textContent=
- soundOn?"🔊 SUARA ON":"🔇 SUARA OFF";
-
- if(soundOn){
-  unlockAudio();
-  beep(700,0.2);
-  say("Suara Pak Mandor aktif!");
- }else{
-  if("speechSynthesis" in window){
-   window.speechSynthesis.cancel();
-  }
- }
-}
-
-function update(){
- scoreEl.textContent=score;
- roundEl.textContent=round;
- timeEl.textContent=time;
-}
-
-function start(){
- clearInterval(timer);
- unlockAudio();
-
- if("speechSynthesis" in window){
-  window.speechSynthesis.cancel();
- }
-
- score=0;
- round=1;
- time=15;
- active=true;
-
- update();
-
- result.textContent="Pintu sudah siap! Pilih sekarang!";
- speech.textContent="Ayo cepat! Pak Mandor tidak suka menunggu!";
-
- beep(600,0.2);
- say("Ayo cepat! Pilih pintu sekarang!");
-
- timer=setInterval(()=>{
-  time--;
-  timeEl.textContent=time;
-
-  if(time<=5 && time>0){
-   beep(750,0.1);
-  }
-
-  if(time<=0){
-   clearInterval(timer);
-   active=false;
-   result.textContent="WAKTU HABIS! 🤣";
-   speech.textContent="Lama kali kau memilih!";
-   beep(180,0.5,"sawtooth");
-   say("Waktu habis! Lama kali kau memilih!");
-  }
- },1000);
-}
-
-function choose(n){
- if(!active)return;
-
- active=false;
- clearInterval(timer);
-
- let luck=Math.floor(Math.random()*3);
-
- let messages=[
-  "SELAMAT! Kamu dapat hadiah! 🎁",
-  "WADUH! Kena jebakan Pak Mandor! 🤣",
-  "ZONK! Isinya cuma sandal! 🩴"
- ];
-
- if(n===luck){
-  score+=10;
-  result.textContent=messages[0];
-  speech.textContent="Wih! Beruntung juga kau!";
-  beep(700,0.15);
-  setTimeout(()=>beep(950,0.25),180);
-  say("Wih! Beruntung juga kau!");
- }else if(Math.random()>0.5){
-  score=Math.max(0,score-5);
-  result.textContent=messages[1];
-  speech.textContent="HAHAHA! Kena kau!";
-  beep(180,0.5,"sawtooth");
-  say("Hahaha! Kena kau!");
- }else{
-  result.textContent=messages[2];
-  speech.textContent="Cari pintu lain sana!";
-  beep(300,0.4);
-  say("Zonk! Cari pintu lain sana!");
- }
-
- round++;
- update();
- time=0;
- timeEl.textContent=time;
-}
-
+function testSound(){soundOn=true;$('soundBtn').textContent='🔊 SUARA AKTIF';unlockAudio();beep(660,.22);setTimeout(()=>beep(880,.22),260);say('Halo! Ini suara Pak Mandor. Tes satu dua tiga!');}
+function update(){$('score').textContent=score;$('round').textContent=round;$('time').textContent=time;}
+function start(){clearInterval(timer);soundOn=true;$('soundBtn').textContent='🔊 SUARA AKTIF';unlockAudio();score=0;round=1;time=15;active=true;update();$('result').textContent='Pintu sudah siap! Pilih sekarang!';$('speech').textContent='Ayo cepat! Pak Mandor tidak suka menunggu!';beep(600,.2);say('Ayo cepat! Pilih pintu sekarang!');timer=setInterval(()=>{time--; $('time').textContent=time;if(time<=5&&time>0)beep(750,.1);if(time<=0){clearInterval(timer);active=false;$('result').textContent='WAKTU HABIS! 🤣';$('speech').textContent='Lama kali kau memilih!';beep(180,.5,'sawtooth');say('Waktu habis! Lama kali kau memilih!');}},1000);}
+function choose(n){if(!active)return;active=false;clearInterval(timer);const luck=Math.floor(Math.random()*3);const messages=['SELAMAT! Kamu dapat hadiah! 🎁','WADUH! Kena jebakan Pak Mandor! 🤣','ZONK! Isinya cuma sandal! 🩴'];if(n===luck){score+=10;$('result').textContent=messages[0];$('speech').textContent='Wih! Beruntung juga kau!';beep(700,.15);setTimeout(()=>beep(950,.25),180);say('Wih! Beruntung juga kau!');}else if(Math.random()>.5){score=Math.max(0,score-5);$('result').textContent=messages[1];$('speech').textContent='HAHAHA! Kena kau!';beep(180,.5,'sawtooth');say('Hahaha! Kena kau!');}else{$('result').textContent=messages[2];$('speech').textContent='Cari pintu lain sana!';beep(300,.4);say('Zonk! Cari pintu lain sana!');}round++;update();time=0;$('time').textContent=time;}
+// Teks tombol konsisten dengan status awal
+$('soundBtn').textContent='🔊 TES / AKTIFKAN SUARA';
 </script>
-</body>
-</html>
+</body></html>
