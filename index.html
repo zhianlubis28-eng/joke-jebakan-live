@@ -53,7 +53,7 @@ function beep(freq=500,duration=.16,type='sine'){
       gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(now); osc.stop(now+duration+0.04);
-      setStatus('Efek bunyi aktif.');
+      setStatus('Efek bunyi dikirim ke speaker.');
     };
     if(audioCtx.state==='running') play();
     else audioCtx.resume().then(play).catch(()=>setStatus('Gagal mengaktifkan efek audio. Tekan TES SUARA.'));
@@ -65,10 +65,41 @@ function say(text){
   try{window.speechSynthesis.cancel();const msg=new SpeechSynthesisUtterance(text);msg.lang='id-ID';msg.rate=1;msg.pitch=.78;msg.volume=1;msg.onerror=()=>setStatus('Suara bicara gagal. Coba Chrome dan aktifkan layanan text-to-speech Android.');window.speechSynthesis.speak(msg);setStatus('Audio aktif.');}
   catch(e){setStatus('Suara bicara gagal: '+e.message);}
 }
-async function testSound(){soundOn=true;$('soundBtn').textContent='🔊 SUARA AKTIF';const ok=await unlockAudio();if(!ok)return;beep(660,.22,'square');setTimeout(()=>beep(880,.22,'square'),320);say('Tes efek suara!');}
+async function testSound(){
+  soundOn=true;
+  $('soundBtn').textContent='🔊 SUARA AKTIF';
+  const ok=await unlockAudio();
+  if(!ok)return;
+  // Mainkan tes efek secara berurutan setelah AudioContext benar-benar running.
+  beep(660,.22,'square');
+  setTimeout(()=>beep(880,.22,'square'),420);
+  setStatus('Tes efek dimainkan. Jika tidak terdengar, cek volume media dan izin suara Chrome.');
+  setTimeout(()=>say('Tes efek suara!'),900);
+}
 function update(){$('score').textContent=score;$('round').textContent=round;$('time').textContent=time;}
-function start(){clearInterval(timer);soundOn=true;$('soundBtn').textContent='🔊 SUARA AKTIF';unlockAudio();score=0;round=1;time=15;active=true;update();$('result').textContent='Pintu sudah siap! Pilih sekarang!';$('speech').textContent='Ayo cepat! Pak Mandor tidak suka menunggu!';beep(600,.2);say('Ayo cepat! Pilih pintu sekarang!');timer=setInterval(()=>{time--; $('time').textContent=time;if(time<=5&&time>0)beep(750,.1);if(time<=0){clearInterval(timer);active=false;$('result').textContent='WAKTU HABIS! 🤣';$('speech').textContent='Lama kali kau memilih!';beep(180,.5,'sawtooth');say('Waktu habis! Lama kali kau memilih!');}},1000);}
-function choose(n){if(!active)return;active=false;clearInterval(timer);const luck=Math.floor(Math.random()*3);const messages=['SELAMAT! Kamu dapat hadiah! 🎁','WADUH! Kena jebakan Pak Mandor! 🤣','ZONK! Isinya cuma sandal! 🩴'];if(n===luck){score+=10;$('result').textContent=messages[0];$('speech').textContent='Wih! Beruntung juga kau!';beep(700,.15);setTimeout(()=>beep(950,.25),180);say('Wih! Beruntung juga kau!');}else if(Math.random()>.5){score=Math.max(0,score-5);$('result').textContent=messages[1];$('speech').textContent='HAHAHA! Kena kau!';beep(180,.5,'sawtooth');say('Hahaha! Kena kau!');}else{$('result').textContent=messages[2];$('speech').textContent='Cari pintu lain sana!';beep(300,.4);say('Zonk! Cari pintu lain sana!');}round++;update();time=0;$('time').textContent=time;}
+async function start(){
+  clearInterval(timer);
+  soundOn=true;
+  $('soundBtn').textContent='🔊 SUARA AKTIF';
+  const ok=await unlockAudio();
+  score=0;round=1;time=15;active=true;update();
+  $('result').textContent='Pintu sudah siap! Pilih sekarang!';
+  $('speech').textContent='Ayo cepat! Pak Mandor tidak suka menunggu!';
+  if(ok) beep(600,.2,'triangle');
+  say('Ayo cepat! Pilih pintu sekarang!');
+  timer=setInterval(()=>{
+    time--; $('time').textContent=time;
+    if(time<=5&&time>0)beep(750,.1,'square');
+    if(time<=0){
+      clearInterval(timer);active=false;
+      $('result').textContent='WAKTU HABIS! 🤣';
+      $('speech').textContent='Lama kali kau memilih!';
+      beep(180,.5,'sawtooth');
+      say('Waktu habis! Lama kali kau memilih!');
+    }
+  },1000);
+}
+async function choose(n){if(!active)return;active=false;clearInterval(timer);await unlockAudio();const luck=Math.floor(Math.random()*3);const messages=['SELAMAT! Kamu dapat hadiah! 🎁','WADUH! Kena jebakan Pak Mandor! 🤣','ZONK! Isinya cuma sandal! 🩴'];if(n===luck){score+=10;$('result').textContent=messages[0];$('speech').textContent='Wih! Beruntung juga kau!';beep(700,.15);setTimeout(()=>beep(950,.25),180);say('Wih! Beruntung juga kau!');}else if(Math.random()>.5){score=Math.max(0,score-5);$('result').textContent=messages[1];$('speech').textContent='HAHAHA! Kena kau!';beep(180,.5,'sawtooth');say('Hahaha! Kena kau!');}else{$('result').textContent=messages[2];$('speech').textContent='Cari pintu lain sana!';beep(300,.4);say('Zonk! Cari pintu lain sana!');}round++;update();time=0;$('time').textContent=time;}
 // Buka kunci audio pada sentuhan pertama di Android Chrome.
 document.addEventListener('pointerdown',()=>{unlockAudio();},{once:true});
 // Teks tombol konsisten dengan status awal
